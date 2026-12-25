@@ -60,6 +60,7 @@ next_brotlid(fz_context *ctx, fz_stream *stm, size_t required)
 	while (outlen > 0)
 	{
 		size_t avail_in = fz_available(ctx, chain, 1);
+		int at_eof = (avail_in == 0);
 
 		res = BrotliDecoderDecompressStream(state->dec_state,
 							&avail_in,
@@ -77,6 +78,11 @@ next_brotlid(fz_context *ctx, fz_stream *stm, size_t required)
 		else if (res == BROTLI_DECODER_RESULT_ERROR)
 		{
 			fz_throw(ctx, FZ_ERROR_LIBRARY, "brotli decompression error");
+		}
+		else if (res == BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT && at_eof)
+		{
+			fz_warn(ctx, "premature end of data in brotli filter");
+			break;
 		}
 	}
 
